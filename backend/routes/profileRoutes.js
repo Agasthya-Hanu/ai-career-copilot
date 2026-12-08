@@ -1,29 +1,35 @@
 const express = require("express");
-const jwt = require("jsonwebtoken");
+const router = express.Router();
 
-const router = express.Router(); // 🔥 THIS WAS MISSING
+const auth = require("../middleware/auth");
+const User = require("../models/User");
 
-router.get("/", (req, res) => {
-  const authHeader = req.headers.authorization;
-
-  if (!authHeader) {
-    return res.status(401).json({ message: "No token provided" });
-  }
-
-  const token = authHeader.split(" ")[1];
-
+// Get logged-in user's profile
+router.get("/", auth, async (req, res) => {
   try {
-    const decoded = jwt.verify(token, "secret123");
+    const user = await User.findById(req.user.id).select("-password");
 
-    return res.json({
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Profile fetched successfully",
       user: {
-        id: decoded.id,
-        email: decoded.email
-      }
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        createdAt: user.createdAt,
+      },
     });
+  } catch (error) {
+    console.error("Profile Error:", error.message);
 
-  } catch (err) {
-    return res.status(401).json({ message: "Invalid token" });
+    return res.status(500).json({
+      message: "Unable to fetch profile",
+    });
   }
 });
 

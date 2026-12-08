@@ -11,3 +11,9 @@ client/node_modules/
 client/dist/
 .vercel
 .env*
+# Python AI Engine
+ai-engine/venv/
+__pycache__/
+*.pyc
+*.env
+*.log

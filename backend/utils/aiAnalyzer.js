@@ -1,249 +1,245 @@
+const analyzeResume = (skills, domain, resumeText = "") => {
+  let role = "General Professional";
 
-const analyzeResume = (
-  skills,
-  domain
-) => {
+  const strengths = [];
+  const weaknesses = [];
+  const improvements = [];
 
-  let role =
-    "General Professional";
+  const text = resumeText.toLowerCase();
 
-  let score =
-    Math.min(
-      100,
-      skills.length * 8 + 20
-    );
+  const normalizedSkills = skills.map((skill) =>
+    skill.toLowerCase().trim()
+  );
 
-  let strengths = [];
+  const hasSkill = (skill) =>
+    normalizedSkills.includes(skill.toLowerCase());
 
-  let weaknesses = [];
+  // ROLE IDENTIFICATION
 
-  let improvements = [];
-
-  // SOFTWARE
-
-  if (
-    domain === "software"
-  ) {
-
-    if (
-      skills.includes("React") &&
-      skills.includes("Node.js")
-    ) {
-
-      role =
-        "Full Stack Developer";
+  if (domain === "software") {
+    if (hasSkill("React") && hasSkill("Node.js")) {
+      role = "Full Stack Developer";
+    } else if (hasSkill("React")) {
+      role = "Frontend Developer";
+    } else if (hasSkill("Machine Learning")) {
+      role = "AI/ML Engineer";
+    } else {
+      role = "Software Developer";
     }
 
-    else if (
-      skills.includes("React")
-    ) {
+    if (hasSkill("React")) strengths.push("Frontend development experience");
+    if (hasSkill("Node.js")) strengths.push("Backend development experience");
+    if (hasSkill("SQL") || hasSkill("MySQL")) strengths.push("Database knowledge");
+    if (hasSkill("Git")) strengths.push("Version control knowledge");
+    if (hasSkill("DSA")) strengths.push("Data structures and algorithms knowledge");
 
-      role =
-        "Frontend Developer";
+    if (!hasSkill("Docker")) improvements.push("Consider learning Docker");
+    if (!hasSkill("AWS")) improvements.push("Explore cloud deployment with AWS");
+
+    if (!hasSkill("MongoDB") && !hasSkill("MySQL")) {
+      weaknesses.push("No database technology detected");
     }
+  } else if (domain === "electronics") {
+    role = hasSkill("VLSI") || hasSkill("Verilog HDL")
+      ? "VLSI Engineer"
+      : hasSkill("Embedded Systems")
+      ? "Embedded Systems Engineer"
+      : hasSkill("IoT")
+      ? "IoT Engineer"
+      : "Electronics Engineer";
 
-    else if (
-      skills.includes(
-        "Machine Learning"
-      )
-    ) {
-
-      role =
-        "AI/ML Engineer";
-    }
-
-    else {
-
-      role =
-        "Software Developer";
-    }
-
-    strengths.push(
-      "Programming fundamentals"
-    );
-
-    improvements.push(
-      "AWS",
-      "Docker",
-      "SQL"
-    );
+    strengths.push("Electronics domain skills detected");
+    improvements.push("Explore advanced FPGA and semiconductor design");
+  } else if (domain === "mechanical") {
+    role = "Mechanical Design Engineer";
+    strengths.push("Mechanical engineering skills detected");
+    improvements.push("Explore ANSYS and CAD optimization");
+  } else if (domain === "civil") {
+    role = "Civil Engineer";
+    strengths.push("Civil engineering skills detected");
+    improvements.push("Explore STAAD Pro and project planning");
+  } else if (domain === "mba") {
+    role = "Business Analyst";
+    strengths.push("Business and management skills detected");
+    improvements.push("Explore Power BI and advanced Excel");
+  } else if (domain === "healthcare") {
+    role = "Healthcare Professional";
+    strengths.push("Healthcare domain skills detected");
+    improvements.push("Explore clinical systems and medical analytics");
   }
 
-  // ELECTRONICS
+  // 1. TECHNICAL SKILL COVERAGE — 25 POINTS
 
-  else if (
-    domain === "electronics"
-  ) {
+  const skillScore = Math.min(
+    25,
+    Math.round((new Set(normalizedSkills).size / 12) * 25)
+  );
 
-    // VLSI
+  // 2. SKILL CATEGORY DIVERSITY — 20 POINTS
 
-    if (
+  const categories = {
+  programming: ["C", "C++", "Java", "Python", "JavaScript"],
+  frontend: ["React", "HTML", "CSS", "Angular", "Vue"],
+  backend: ["Node.js", "Express.js", "Django", "Spring Boot"],
+  database: ["SQL", "MySQL", "MongoDB", "PostgreSQL"],
+  aiMl: ["Machine Learning", "Deep Learning", "TensorFlow", "scikit-learn"],
+  security: ["JWT", "OAuth", "Authentication"],
+  tools: ["Git", "GitHub", "Docker", "AWS"],
+  coreCS: [
+    "DSA",
+    "DBMS",
+    "OOP",
+    "Operating Systems",
+    "Computer Networks",
+  ],
+};
 
-      skills.includes("VLSI") ||
+  const categoryCoverage = Object.values(categories).filter((category) =>
+    category.some(hasSkill)
+  ).length;
 
-      skills.includes(
-        "Verilog HDL"
-      ) ||
+  const categoryScore = Math.round(
+    (categoryCoverage / Object.keys(categories).length) * 20
+  );
 
-      skills.includes(
-        "SystemVerilog"
-      ) ||
+  // 3. RESUME SECTION COMPLETENESS — 25 POINTS
 
-      skills.includes("FPGA")
-    ) {
+  const sections = [
+  // Education
+  /\b(education|academic background|qualifications|bachelor|diploma|cgpa|gpa|engineering college)\b/i,
 
-      role =
-        "VLSI Engineer";
-    }
+  // Experience
+  /\b(experience|internship|employment)\b/i,
 
-    // EMBEDDED
+  // Projects
+  /\b(projects|personal projects|academic projects)\b/i,
 
-    else if (
+  // Skills
+  /\b(skills|technical skills|technologies)\b/i,
 
-      skills.includes(
-        "Embedded Systems"
-      ) ||
+  // Certifications and achievements
+  /\b(certifications?|certificates?|achievements?|virtual internship|virtual experience|forage|deloitte|amazon web services)\b/i,
+];
 
-      skills.includes("RTOS") ||
+  const sectionsFound = sections.filter((pattern) =>
+    pattern.test(resumeText)
+  ).length;
 
-      skills.includes("QNX") ||
+  console.log(
+  "RESUME SECTION CHECK:",
+  sections.map((pattern, index) => ({
+    section: index + 1,
+    detected: pattern.test(resumeText),
+  }))
+);
 
-      skills.includes(
-        "Embedded C"
-      )
-    ) {
+  const structureScore = Math.round(
+    (sectionsFound / sections.length) * 25
+  );
 
-      role =
-        "Embedded Systems Engineer";
-    }
+  // 4. PROJECT AND ACHIEVEMENT EVIDENCE — 20 POINTS
 
-    // IOT
+  const hasProjectSection =
+    /\b(projects|personal projects|academic projects)\b/i.test(resumeText);
 
-    else if (
-      skills.includes("IoT")
-    ) {
+  const hasProjectDescription =
+    /\b(developed|built|engineered|implemented|designed|created)\b/i.test(resumeText);
 
-      role =
-        "IoT Engineer";
-    }
+  const hasTechnicalEvidence =
+    /\b(using|integrated|deployed|implemented|utilized)\b/i.test(resumeText);
 
-    else {
+  const hasMetrics =
+  /\b\d+(\.\d+)?\s*(%|percent|ms|milliseconds|seconds|minutes|users|records|accuracy|lpa|datasets|samples|downloads)\b/i.test(resumeText) ||
+  /\b(accuracy|precision|recall|f1[- ]score)\s*(of|:)?\s*\d+(\.\d+)?\s*%/i.test(resumeText);
+  
+  console.log("PROJECT SCORE DIAGNOSTICS:", {
+  hasProjectSection,
+  hasProjectDescription,
+  hasTechnicalEvidence,
+  hasMetrics,
+  metricMatches: resumeText.match(
+    /\b\d+(\.\d+)?\s*(%|percent|ms|milliseconds|seconds|minutes|users|records|accuracy|lpa|datasets|samples|downloads)\b/gi
+  ),
+});
 
-      role =
-        "Electronics Engineer";
-    }
+  const projectScore =
+    (hasProjectSection ? 8 : 0) +
+    (hasProjectDescription ? 4 : 0) +
+    (hasTechnicalEvidence ? 4 : 0) +
+    (hasMetrics ? 4 : 0);
 
-    strengths.push(
-      "Electronics fundamentals"
-    );
+  // 5. RESUME CONTENT QUALITY — 10 POINTS
 
-    strengths.push(
-      "Embedded systems knowledge"
-    );
+  let contentScore = 0;
 
-    improvements.push(
-      "Advanced FPGA",
-      "Semiconductor Design",
-      "PCB Design"
-    );
+  if (resumeText.length >= 1000) contentScore += 3;
+  if (resumeText.length >= 2000) contentScore += 2;
+
+  const bulletCount = (resumeText.match(/[•●▪]/g) || []).length;
+
+  if (bulletCount >= 3) contentScore += 2;
+
+  const actionVerbs =
+    /\b(developed|built|designed|implemented|managed|optimized|improved|engineered|created|automated)\b/gi;
+
+  const actionVerbCount = (resumeText.match(actionVerbs) || []).length;
+
+  if (actionVerbCount >= 3) contentScore += 3;
+
+  // FINAL SCORE
+
+  const score = Math.min(
+    100,
+    Math.max(
+      0,
+      skillScore +
+      categoryScore +
+      structureScore +
+      projectScore +
+      contentScore
+    )
+  );
+
+  // IMPROVEMENT SUGGESTIONS
+
+  if (sectionsFound < 5) {
+    weaknesses.push("Some important resume sections may be missing.");
+    improvements.push("Add or improve missing resume sections.");
   }
 
-  // MECHANICAL
-
-  else if (
-    domain === "mechanical"
-  ) {
-
-    role =
-      "Mechanical Design Engineer";
-
-    strengths.push(
-      "Mechanical engineering fundamentals"
-    );
-
-    improvements.push(
-      "ANSYS",
-      "CAD Optimization"
-    );
+  if (!hasProjectSection) {
+    weaknesses.push("No clearly identifiable projects section.");
+    improvements.push("Add a dedicated projects section with technical details.");
   }
 
-  // CIVIL
-
-  else if (
-    domain === "civil"
-  ) {
-
-    role =
-      "Civil Engineer";
-
-    strengths.push(
-      "Construction fundamentals"
-    );
-
-    improvements.push(
-      "STAAD Pro",
-      "Project Planning"
-    );
+  if (!hasMetrics) {
+    weaknesses.push("Limited measurable project outcomes detected.");
+    improvements.push("Include genuine project metrics and measurable results.");
   }
 
-  // MBA
-
-  else if (
-    domain === "mba"
-  ) {
-
-    role =
-      "Business Analyst";
-
-    strengths.push(
-      "Business communication"
-    );
-
-    improvements.push(
-      "Power BI",
-      "Advanced Excel"
-    );
+  if (actionVerbCount < 3) {
+    improvements.push("Use clear action verbs to describe your contributions.");
   }
 
-  // HEALTHCARE
-
-  else if (
-    domain === "healthcare"
-  ) {
-
-    role =
-      "Healthcare Professional";
-
-    strengths.push(
-      "Healthcare domain knowledge"
-    );
-
-    improvements.push(
-      "Clinical systems",
-      "Medical analytics"
-    );
-  }
-
-  // LOW SKILL WARNING
-
-  if (
-    skills.length < 4
-  ) {
-
-    weaknesses.push(
-      "Low skill diversity"
-    );
+  if (normalizedSkills.length < 5) {
+    weaknesses.push("Limited number of detected skills.");
   }
 
   return {
-
     role,
     score,
     strengths,
     weaknesses,
     improvements,
+
+    scoreBreakdown: {
+      skillScore,
+      categoryScore,
+      structureScore,
+      projectScore,
+      contentScore,
+    },
   };
 };
 
-module.exports =
-  analyzeResume;
+module.exports = analyzeResume;
