@@ -2,13 +2,15 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import List, Optional
+import time
 
 from services.llm_service import generate_ai_response, MODEL_NAME
+
 
 app = FastAPI(
     title="AI Career Copilot Engine",
     description="AI-powered Career Intelligence Backend",
-    version="1.1.0"
+    version="1.2.0"
 )
 
 app.add_middleware(
@@ -20,33 +22,100 @@ app.add_middleware(
 )
 
 
-# EXISTING REQUEST MODEL
+# REQUEST MODELS
+
 class AIRequest(BaseModel):
     prompt: str
 
 
-# CAREER ASSISTANT REQUEST MODEL
 class CareerAssistantRequest(BaseModel):
     question: str = Field(..., min_length=1)
 
     resume_text: Optional[str] = ""
-    skills: List[str] = []
+    skills: List[str] = Field(default_factory=list)
     target_role: Optional[str] = ""
-    missing_skills: List[str] = []
+    missing_skills: List[str] = Field(default_factory=list)
     job_description: Optional[str] = ""
     learning_progress: Optional[str] = ""
 
 
+# GEMINI RETRY HANDLER
+
+def get_ai_response_with_retry(prompt: str):
+
+    max_attempts = 3
+
+    for attempt in range(1, max_attempts + 1):
+
+        try:
+            print(f"Gemini API attempt {attempt}/{max_attempts}")
+
+            response = generate_ai_response(prompt)
+
+            print("Gemini response generated successfully!")
+
+            return response
+
+        except Exception as error:
+
+            error_message = str(error)
+
+            print(f"Gemini attempt {attempt} failed:", error_message)
+
+            is_temporary_error = any(
+                keyword in error_message.upper()
+                for keyword in [
+                    "503",
+                    "UNAVAILABLE",
+                    "429",
+                    "RESOURCE_EXHAUSTED",
+                    "500",
+                    "INTERNAL"
+                ]
+            )
+
+            if not is_temporary_error:
+                raise HTTPException(
+                    status_code=500,
+                    detail="AI response generation failed."
+                )
+
+            if attempt < max_attempts:
+
+                wait_time = attempt * 3
+
+                print(
+                    f"Gemini temporarily unavailable. "
+                    f"Retrying in {wait_time} seconds..."
+                )
+
+                time.sleep(wait_time)
+
+            else:
+                print("Gemini retry limit reached.")
+
+                raise HTTPException(
+                    status_code=503,
+                    detail="Gemini AI is temporarily unavailable. Please try again shortly."
+                )
+
+
+# HOME
+
 @app.get("/")
 def home():
+
     return {
         "success": True,
         "message": "AI Career Copilot Engine is running!"
     }
 
 
+# HEALTH CHECK
+
 @app.get("/health")
 def health_check():
+
     return {
         "status": "healthy",
         "service": "AI Engine",
@@ -55,39 +124,34 @@ def health_check():
     }
 
 
-# EXISTING AI TEST ENDPOINT
+# AI TEST
+
 @app.post("/ai/test")
 def test_ai(request: AIRequest):
 
     if not request.prompt.strip():
+
         raise HTTPException(
             status_code=400,
             detail="Prompt cannot be empty."
         )
 
-    try:
-        response = generate_ai_response(request.prompt)
+    response = get_ai_response_with_retry(request.prompt)
 
-        return {
-            "success": True,
-            "model": MODEL_NAME,
-            "response": response
-        }
-
-    except Exception as error:
-        print("AI Engine Error:", str(error))
-
-        raise HTTPException(
-            status_code=500,
-            detail="AI response generation failed. Check the AI service logs."
-        )
+    return {
+        "success": True,
+        "model": MODEL_NAME,
+        "response": response
+    }
 
 
-# NEW AI CAREER ASSISTANT ENDPOINT
+# AI CAREER ASSISTANT
+
 @app.post("/ai/career-assistant")
 def career_assistant(request: CareerAssistantRequest):
 
     if not request.question.strip():
+
         raise HTTPException(
             status_code=400,
             detail="Question cannot be empty."
@@ -135,20 +199,11 @@ Answer using the available information.
 If the context is insufficient, say what additional information is needed.
 """
 
-    try:
-        response = generate_ai_response(context)
+    response = get_ai_response_with_retry(context)
 
-        return {
-            "success": True,
-            "feature": "AI Career Assistant",
-            "model": MODEL_NAME,
-            "answer": response
-        }
-
-    except Exception as error:
-        print("Career Assistant Error:", str(error))
-
-        raise HTTPException(
-            status_code=500,
-            detail="Career Assistant failed to generate a response."
-        )
+    return {
+        "success": True,
+        "feature": "AI Career Assistant",
+        "model": MODEL_NAME,
+        "answer": response
+    }
