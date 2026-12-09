@@ -50,8 +50,22 @@ exports.signup = async (req, res) => {
       password: hashedPassword,
     });
 
-    res.status(201).json({
+    // Check JWT secret
+    if (!process.env.JWT_SECRET) {
+      throw new Error("JWT_SECRET is not configured");
+    }
+
+    // Generate JWT token
+    const token = jwt.sign(
+      { id: user._id },
+      process.env.JWT_SECRET,
+      { expiresIn: "1d" }
+    );
+
+    // Send token and user details
+    return res.status(201).json({
       message: "Signup successful",
+      token,
       user: {
         id: user._id,
         name: user.name,
@@ -68,7 +82,7 @@ exports.signup = async (req, res) => {
 
     console.error("Signup Error:", error.message);
 
-    res.status(500).json({
+    return res.status(500).json({
       message: "Unable to complete signup",
     });
   }
@@ -123,7 +137,7 @@ exports.login = async (req, res) => {
       { expiresIn: "1d" }
     );
 
-    res.status(200).json({
+    return res.status(200).json({
       message: "Login successful",
       token,
       user: {
@@ -136,7 +150,7 @@ exports.login = async (req, res) => {
   } catch (error) {
     console.error("Login Error:", error.message);
 
-    res.status(500).json({
+    return res.status(500).json({
       message: "Unable to complete login",
     });
   }
