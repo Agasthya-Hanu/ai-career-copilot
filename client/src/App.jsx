@@ -18,7 +18,7 @@ import CareerAssistant from "./components/CareerAssistant";
 
 import "./main.css";
 
-const API_BASE_URL = "http://localhost:5000/api";
+const API_BASE_URL = "https://ai-career-copilot-backend-bo5z.onrender.com/api";
 
 // =====================================================
 // CONSTANTS
@@ -1455,6 +1455,44 @@ const normalizedRole = role.includes("full") && role.includes("stack")
       );
     }
   };
+
+  // DELETE RESUME
+const handleDeleteResume = async (resumeId) => {
+  const confirmed = window.confirm(
+    "Are you sure you want to delete this resume?"
+  );
+
+  if (!confirmed) return;
+
+  try {
+    setLoading(true);
+
+    await axios.delete(
+      `${API_BASE_URL}/resume/${resumeId}`,
+      { headers: getHeaders(token) }
+    );
+
+    setResumes((prev) =>
+      prev.filter((resume) => resume._id !== resumeId)
+    );
+
+    if (selectedResume?._id === resumeId) {
+      setSelectedResume(null);
+    }
+
+    showMessage("Resume deleted successfully.");
+  } catch (error) {
+    console.error("Resume deletion failed:", error);
+
+    showMessage(
+      error.response?.data?.message || "Unable to delete resume.",
+      "error"
+    );
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   // ===================================================
   // JOB DESCRIPTION ANALYSIS
