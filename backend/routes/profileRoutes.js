@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 const auth = require("../middleware/auth");
-const User = require("../models/User");
+const User = require("../models/user");
 
 // Get logged-in user's profile
 router.get("/", auth, async (req, res) => {
