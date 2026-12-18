@@ -15,6 +15,7 @@ import JobMatchHistory from "./components/JobMatchHistory";
 import LearningProgressTracker from "./components/LearningProgressTracker";
 import JobApplicationTracker from "./components/JobApplicationTracker";
 import CareerAssistant from "./components/CareerAssistant";
+import PublicLandingPage from "./components/PublicLandingPage";
 
 import "./main.css";
 
@@ -1025,6 +1026,7 @@ export default function App() {
   );
 
   const [authMode, setAuthMode] = useState("login");
+  const [showLanding, setShowLanding] = useState(true);
   const [authData, setAuthData] = useState({
     name: "",
     email: "",
@@ -1039,6 +1041,7 @@ export default function App() {
   const [initializing, setInitializing] = useState(true);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("success");
+ 
 
   // RESUMES
   const [resumes, setResumes] = useState([]);
@@ -1650,7 +1653,22 @@ const skillGapDetails = skillGap
     );
   }
 
-  if (!token) {
+  if (!token && showLanding) {
+  return (
+    <PublicLandingPage
+      onGetStarted={() => {
+        setAuthMode("signup");
+        setShowLanding(false);
+      }}
+      onLogin={() => {
+        setAuthMode("login");
+        setShowLanding(false);
+      }}
+    />
+  );
+}
+
+if (!token) {
     return (
       <div style={styles.authContainer}>
         <div style={styles.authCard}>
